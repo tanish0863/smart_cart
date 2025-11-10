@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Car Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #f5f5f5;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            touch-action: manipulation;
+            overscroll-behavior: none;
+        }
+        
+        .gamepad-container {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            height: 100vh;
+            width: 100vw;
+            padding: 20px;
+            gap: 20px;
+            align-items: center;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+        }
+        
+        .control-button {
+            width: 120px;
+            height: 120px;
+            border: 3px solid #404040;
+            border-radius: 50%;
+            background: #2a2a2a;
+            color: #f5f5f5;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            touch-action: manipulation;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            line-height: 1.2;
+            will-change: transform;
+            backface-visibility: hidden;
+        }
+        
+        .control-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+        
+        .forward-btn {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+        
+        .forward-btn:active {
+            background: #059669;
+        }
+        
+        .backward-btn {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: white;
+        }
+        
+        .backward-btn:active {
+            background: #dc2626;
+        }
+        
+        .steering-btn {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+        
+        .steering-btn:active {
+            background: #2563eb;
+        }
+        
+        .stop-btn {
+            width: 100px;
+            height: 100px;
+            background: #ef4444;
+            border: 3px solid #ef4444;
+            border-radius: 50%;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            touch-action: manipulation;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.2;
+            will-change: transform;
+            backface-visibility: hidden;
+        }
+        
+        .stop-btn:active {
+            transform: scale(0.95);
+            background: #dc2626;
+        }
+        
+        .left-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            justify-self: center;
+        }
+        
+        .right-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            align-items: center;
+            justify-self: center;
+        }
+        
+        .center-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            justify-self: center;
+        }
+        
+        .speed-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .speed-slider {
+            width: 200px;
+            height: 8px;
+            border-radius: 5px;
+            background: #404040;
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            appearance: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+        
+        .speed-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+        
+        .speed-display {
+            background: #1a1a1a;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #404040;
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 100px;
+            text-align: center;
+            color: #f5f5f5;
+        }
+        
+        .status-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a1a;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #404040;
+            font-size: 12px;
+            color: #10b981;
+            z-index: 10;
+        }
+
+        .mode-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #1a1a1a;
+            color: #3b82f6; /* Blue text */
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #404040;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none; /* Make it look like a link */
+            transition: background 0.1s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .mode-button:active {
+            background: #2a2a2a;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-height: 500px) {
+            .gamepad-container {
+                padding: 15px;
+                gap: 15px;
+            }
+            
+            .control-button {
+                width: 100px;
+                height: 100px;
+                font-size: 16px;
+            }
+            
+            .left-controls, .right-controls {
+                gap: 20px;
+            }
+            
+            .speed-slider {
+                width: 160px;
+            }
+            
+            .stop-btn {
+                width: 80px;
+                height: 80px;
+                font-size: 14px;
+            }
+        }
+        
+        @media (max-width: 800px) {
+            .control-button {
+                width: 110px;
+                height: 110px;
+            }
+            
+            .speed-slider {
+                width: 180px;
+            }
+            
+            .stop-btn {
+                width: 90px;
+                height: 90px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="gamepad-container">
+        
+        <!-- Modes Button -->
+        <a href="/modes" class="mode-button">
+            ⚙️ Select Modes
+        </a>
+
+        <div class="status-indicator">
+            <span>Connected to Car-WiFi</span>
+        </div>
+
+        <!-- Left Controls: Forward/Backward -->
+        <div class="left-controls">
+            <button class="control-button forward-btn" id="forward">
+                ▲<br />FWD
+            </button>
+            
+            <button class="control-button backward-btn" id="backward">
+                ▼<br />REV
+            </button>
+        </div>
+
+        <!-- Center Controls: Stop + Speed -->
+        <div class="center-controls">
+            <button class="stop-btn" id="stop">
+                ⏹<br />STOP
+            </button>
+            
+            <div class="speed-control">
+                <div class="speed-display">
+                    <span id="speed-display">Speed: 200</span>
+                </div>
+                <input type="range" class="speed-slider" id="speed-slider" min="180" max="255" value="200">
+            </div>
+        </div>
+
+        <!-- Right Controls: Left/Right Steering -->
+        <div class="right-controls">
+            <button class="control-button steering-btn" id="left">
+                ◀<br />LEFT
+            </button>
+            
+            <button class="control-button steering-btn" id="right">
+                ▶<br />RIGHT
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSpeed = 200;
+        
+        // Send command to ESP32
+        function sendCommand(command, callback) {
+            fetch('/' + command + '?speed=' + currentSpeed)
+                .then(response => response.text())
+                .then(data => {
+                    if (callback) callback();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+        }
+        
+        // Speed control
+        const speedSlider = document.getElementById('speed-slider');
+        const speedDisplay = document.getElementById('speed-display');
+        
+        speedSlider.addEventListener('input', function() {
+            currentSpeed = parseInt(this.value);
+            speedDisplay.textContent = 'Speed: ' + currentSpeed;
+        });
+        
+        // Button controls with touch and mouse support
+        const buttons = [
+            { id: 'forward', command: 'f' },
+            { id: 'backward', command: 'b' },
+            { id: 'left', command: 'l' },
+            { id: 'right', command: 'r' },
+            { id: 'stop', command: 's' }
+        ];
+        
+        buttons.forEach(button => {
+            const element = document.getElementById(button.id);
+            
+            // Touch events
+            element.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(0.95)';
+                sendCommand(button.command);
+            });
+            
+            element.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(1)';
+                if (button.command !== 's') {
+                    sendCommand('s'); // Send stop command when releasing movement buttons
+                }
+            });
+            
+            // Mouse events for desktop testing
+            element.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(0.95)';
+                sendCommand(button.command);
+            });
+            
+            element.addEventListener('mouseup', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(1)';
+                if (button.command !== 's') {
+                    sendCommand('s'); // Send stop command when releasing movement buttons
+                }
+            });
+        });
+        
+        // Prevent context menu and scrolling
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+        
+        // Lock orientation to landscape on mobile
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(err => {
+                console.log("Orientation lock not supported");
+            });
+        }
+    </script>
+</body>
+</html>
+)=====";
+  
+  server.send(200, "text/html", html);
+}
+
+void handleModes() {
+  String html = R"=====(
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Car Modes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 50px;
+            text-align: center;
+        }
+        
+        .header {
+            width: 90%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            color: #3b82f6;
+            font-size: 24px;
+        }
+        
+        .mode-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .mode-button {
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 2px solid #404040;
+            background: #2a2a2a;
+            color: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .mode-button:active {
+            transform: scale(0.98);
+        }
+        
+        .mode-button.active {
+            background: #10b981;
+            border-color: #059669;
+            color: white;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        
+        .mode-button.active:active {
+            background: #059669;
+        }
+
+        .back-button {
+            padding: 10px 15px;
+            background: #404040;
+            color: #f5f5f5;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background 0.1s;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .distance-display {
+            margin-top: 40px;
+            padding: 20px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #404040;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .distance-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin: 5px 0;
+        }
+        
+        .distance-label {
+            font-size: 14px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚗 Mode Selection</h1>
+        <a href="/" class="back-button">Controls</a>
+    </div>
+
+    <div class="mode-container">
+        <button class="mode-button" id="manual-mode" data-mode="manual">
+            🕹️ Manual Control
+        </button>
+        
+        <button class="mode-button" id="person-mode" data-mode="person">
+            🚶 Person Following
+        </button>
+        
+        <button class="mode-button" id="line-mode" data-mode="line">
+            ➖ Line Following
+        </button>
+    </div>
+
+    <div class="distance-display">
+        <div class="distance-label">Distance Measured (Ultrasonic)</div>
+        <div class="distance-value" id="distance-value">-- cm</div>
+    </div>
+
+    <script>
+        const modeButtons = document.querySelectorAll('.mode-button');
+        const distanceValueElement = document.getElementById('distance-value');
+        
+        // Initial mode, will be updated by the server response if necessary
+        let currentCarMode = "manual"; 
+        
+        // Function to update the mode on the server and update UI
+        function setMode(newMode) {
+            // Only send request if changing mode
+            if (newMode === currentCarMode) return; 
+
+            fetch('/setMode?mode=' + newMode)
+                .then(response => {
+                    if (response.ok) {
+                        currentCarMode = newMode;
+                        updateModeUI();
+                        console.log('Mode set to:', newMode);
+                    }
+                })
+                .catch(error => console.error('Error setting mode:', error));
+        }
+
+        // Function to visually update the buttons
+        function updateModeUI() {
+            modeButtons.forEach(btn => {
+                if (btn.dataset.mode === currentCarMode) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // Function to fetch and display the ultrasonic distance
+        function fetchDistance() {
+            fetch('/distance')
+                .then(response => response.text())
+                .then(distanceCm => {
+                    // Display maximum value as 400cm (or 999 if timeout)
+                    if (distanceCm >= 400) {
+                        distanceValueElement.textContent = '> 400 cm';
+                    } else if (distanceCm == 999) {
+                        distanceValueElement.textContent = '--- cm (Err)';
+                    } else {
+                        distanceValueElement.textContent = distanceCm + ' cm';
+                    }
+                })
+                .catch(error => {
+                    distanceValueElement.textContent = 'Error';
+                    console.error('Error fetching distance:', error);
+                });
+        }
+
+        // Add event listeners to mode buttons
+        modeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const mode = this.dataset.mode;
+                setMode(mode);
+            });
+        });
+        
+        // Prevent accidental scrolling while interacting with buttons on mobile
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+        
+        // --- Initialization ---
+        
+        // Set Manual mode as active on load (based on ESP32 default)
+        updateModeUI();
+
+        // Start distance polling loop (runs every 1 second)
+        setInterval(fetchDistance, 1000); 
+        
+    </script>
+</body>
+</html>
